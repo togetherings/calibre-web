@@ -163,6 +163,9 @@ class _Settings(_Base):
     config_kolibri_login = Column(Boolean, default=False)
     config_kolibri_url = Column(String, default='http://127.0.0.1:8009/kolibri/')
     config_kolibri_link = Column(String, default='/kolibri/')
+    config_oidc_login = Column(Boolean, default=False)
+    config_oidc_client_id = Column(String, default='calibre-web')
+    config_oidc_client_secret_e = Column(String, default="")
 
     schedule_start_time = Column(Integer, default=4)
     schedule_duration = Column(Integer, default=10)

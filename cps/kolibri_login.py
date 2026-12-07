@@ -18,8 +18,9 @@
 
 """Sign in with a Kolibri account.
 
-When it's turned on (Admin > Edit Basic Configuration > Feature Configuration), the login page also takes Kolibri
-usernames and passwords. Calibre-Web asks the Kolibri server on the same machine whether they're right, through
+When it's chosen (Admin > Edit Basic Configuration > Feature Configuration > "Sign in with Kolibri accounts" > "Name
+and password on this login page"), the login page also takes Kolibri usernames and passwords. The other choice there,
+Kolibri's own sign-in page (cps/oidc_login.py), is recommended; only one is ever on. Calibre-Web asks the Kolibri server on the same machine whether they're right, through
 Kolibri's own sign-in address, and the first time makes a Calibre-Web account with the same name:
 - learners get the roles new users get (Admin > Edit UI Configuration > Default Settings for New Users), but never
   upload, edit, or delete books;
@@ -49,7 +50,8 @@ STAFF = {'coach', 'classroom_coach', 'facility_coach', 'admin', 'superuser'}
 
 
 def is_kolibri_user(user):
-    return bool(user) and str(user.password or '').startswith(MARK)
+    # Accounts the "Sign in with Kolibri" button made (cps/oidc_login.py, "oidc:<Kolibri user id>") count too.
+    return bool(user) and str(user.password or '').startswith((MARK, 'oidc:'))
 
 
 PASSWORD_NOT_SET = 'password_not_set'
@@ -92,7 +94,7 @@ def local_user(who, user):
     """The Calibre-Web account for this Kolibri user, made the first time."""
     mark = MARK + str(who.get('facility_id', '')) + ':' + str(who['user_id'])
     if user is not None:
-        if user.password != mark:
+        if user.password not in (mark, 'oidc:' + str(who['user_id'])):
             log.warning('Kolibri sign-in: %s is another Kolibri user than the one who first signed in', who['username'])
             return None
         return user
