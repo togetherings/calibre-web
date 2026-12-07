@@ -8,7 +8,8 @@ account.
 
 The code is in `cps/oidc_login.py`. It works with any OpenID Connect provider. These steps are for Kolibri on an
 Internet-in-a-Box (IIAB), where Kolibri is at `/kolibri/` and Calibre-Web at `/books/`. They were tested with
-Kolibri 0.19.5 and the provider plugin from Kolibri's repository, on plain HTTP.
+Kolibri 0.19.5 and the provider plugin from Kolibri's repository, unchanged, behind nginx set up as IIAB sets it up, on
+plain HTTP.
 
 ## 1. Add the provider plugin to Kolibri
 
@@ -21,14 +22,21 @@ kolibri manage creatersakey
 ```
 
 **Until the plugin is fixed:** it sends people to Kolibri's sign-in page at `/user/`, without IIAB's `/kolibri/`,
-which isn't found. In the plugin's `settings.py`, change the `OIDC_LOGIN_URL` line to:
+which isn't found. Leave the plugin as it is and have nginx send them on instead, keeping the return address. Put
+this in its own file, `/etc/nginx/conf.d/kolibri-oidc-nginx.conf` (IIAB includes everything in that folder in the
+box's web server, and re-running IIAB's Kolibri install doesn't touch this file):
 
-```python
-OIDC_LOGIN_URL = "/" + (OPTIONS["Deployment"]["URL_PATH_PREFIX"].strip("/") + "/").lstrip("/") + "auth/"
+```nginx
+# Kolibri's OpenID Connect provider plugin sends people to /user/, without /kolibri:
+# send them on to Kolibri's sign-in page, with the return address.
+location = /user/ {
+    return 302 /kolibri/auth/$is_args$args;
+}
 ```
 
-(Kolibri's own `/kolibri/` address would lose the return address: it adds it without encoding it, so everything
-after its first `&` is lost.)
+Then `sudo nginx -t && sudo systemctl reload nginx`. If Kolibri is at another address, change `/kolibri/` to match.
+(It goes to `/kolibri/auth/` rather than Kolibri's own `/kolibri/`, which would lose the return address: it adds it
+without encoding it, so everything after its first `&` is lost.)
 
 Restart Kolibri.
 
