@@ -48,6 +48,25 @@
       </form>
   </div>
 {% endif %}
+{% if readalong and readalong.can_make %}
+  <div class="text-center more-stuff"><h4>{{_('Read-along book:')}}</h4>
+      <form class="padded-bottom" action="{{ url_for('readalong.make', book_id=book.id) }}" method="post" id="book_readalong_frm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-group">
+              <div class="text-start">
+                  <label class="control-label" for="audio_format">{{_('Recording of the book:')}}</label>
+                  <select class="form-control" name="audio_format" id="audio_format">
+                    {% for format in readalong.audio_formats %}
+                    <option value="{{format}}">{{format|upper}}</option>
+                    {% endfor %}
+                  </select>
+                  <p class="text-muted small">{% if readalong.is_readalong %}{{_('The EPUB is a read-along book already: this makes it again from the recording.')}}{% else %}{{_('Each word lights up as it is read. The read-along book replaces the EPUB.')}}{% endif %}</p>
+              </div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100" id="btn-book-readalong" name="btn-book-readalong"><span class="bi bi-soundwave"></span> {{_('Make read-along')}}</button>
+      </form>
+  </div>
+{% endif %}
 {% if current_user.role_upload() and g.allow_upload %}
 
   <div class="text-center more-stuff"><!--h4 aria-label="Upload new book format"></h4-->

@@ -41,7 +41,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 from . import constants, logger, isoLanguages, services, limiter
 from . import db, ub, config, app
-from . import calibre_db, kobo_sync_status
+from . import calibre_db, kobo_sync_status, readalong
 from .search import render_search_results, render_adv_search_results
 from .gdriveutils import getFileFromEbooksFolder, do_gdrive_download
 from .helper import check_valid_domain, check_email, check_username, \
@@ -108,8 +108,11 @@ def add_security_headers(resp):
         csp += " *"
     if request.endpoint == "web.read_book":
         csp += " blob: ; style-src-elem 'self' blob: 'unsafe-inline'"
+    if request.endpoint == "static" and request.path.startswith("/static/talking-pages/"):
+        csp += "; media-src 'self' blob:"      # the read-along reader plays each chapter's audio from memory
     csp += "; object-src 'none';"
-    resp.headers['Content-Security-Policy'] = csp
+    if request.endpoint != "readalong.book_file":    # a book's own files keep their stricter policy
+        resp.headers['Content-Security-Policy'] = csp
     resp.headers['X-Content-Type-Options'] = 'nosniff'
     resp.headers['X-Frame-Options'] = 'SAMEORIGIN'
     resp.headers['X-XSS-Protection'] = '1; mode=block'
@@ -1868,6 +1871,8 @@ def show_book(book_id):
                 entry.video_entries.append(media_format.format.lower())
             if media_format.format.lower() in constants.EXTENSIONS_IMAGE:
                 entry.image_entries.append(media_format.format.lower())
+
+        entry.readalong = readalong.info(entry)
 
         entry.user_comments = ub.session.query(ub.ContentComments).filter(ub.ContentComments.book_id == book_id).order_by(ub.ContentComments.created_at.desc()).all()
         if current_user.is_authenticated:

@@ -28,3 +28,6 @@ python-magic-bin>=0.4.0,<0.5.0;sys_platform=='win32'
 flask-httpAuth>=4.4.0,<5.0.0
 cryptography>=50.0.0,<51.0.0
 certifi>=2026.10.18,<2026.11.30
+# Read-along books (Talking Pages, MIT): the builder runs as a separate program. See cps/readalong.py.
+git+https://github.com/togetherings/talking-pages@v0.2.0
+num2words>=0.5.10,<0.6.0

@@ -77,6 +77,12 @@
                             {% endif %}
                         {% endif %}
                     {% endif %}
+                    {% if entry.readalong and entry.readalong.can_read %}
+                        <div class="btn-group" role="group">
+                            <a target="_blank" href="{{ url_for('readalong.read', book_id=entry.id) }}" id="readalongbtn"
+                               class="btn btn-primary" role="button"><span class="bi bi-soundwave"></span> {{ _('Read along') }}</a>
+                        </div>
+                    {% endif %}
                     {% if entry.reader_list and current_user.role_viewer() %}
                         <div class="btn-group" role="group">
                             {% if entry.reader_list|length > 1 %}

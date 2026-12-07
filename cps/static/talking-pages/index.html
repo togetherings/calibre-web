@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Talking Pages</title>
+  <link rel="stylesheet" href="reader.css">
+</head>
+<body>
+  <main class="wrap">
+    <div class="bookbar">
+      <div class="where">
+        <div class="book" id="bookTitle"></div>
+        <h1 class="chapter" id="chapterTitle" data-t="loading">Loading…</h1>
+      </div>
+      <button type="button" class="chip" id="contentsBtn" hidden data-t="contents">Contents</button>
+      <button type="button" class="chip" id="wordsBtn"><span data-t="my_words">My words</span> <span class="count" id="wordsCount">0</span></button>
+    </div>
+    <article class="page">
+      <div id="text" class="text"></div>
+      <p class="credits" id="credits"></p>
+    </article>
+  </main>
+
+  <section class="player" id="player">
+    <div class="seek">
+      <span class="time" id="elapsed">0:00</span>
+      <input type="range" id="seek" min="0" max="1000" value="0" step="1" data-t-attr="aria-label:position">
+      <span class="time" id="left">0:00</span>
+    </div>
+    <div class="controls">
+      <div class="transport">
+        <button type="button" class="icon" id="prevChapter" data-t-attr="aria-label:prev_chapter,title:prev_chapter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg>
+        </button>
+        <button type="button" class="icon skip" id="back">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1-8 8h2a6 6 0 1 0 6-6v3L7.5 5 12 1z" /><text x="12" y="15.2" text-anchor="middle">15</text></svg>
+        </button>
+        <button type="button" class="play" id="play">
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+          <span class="label" id="playLabel" data-t="play">Play</span>
+        </button>
+        <button type="button" class="icon skip" id="forward">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 8 8h-2a6 6 0 1 1-6-6v3l4.5-4L12 1z" /><text x="12" y="15.2" text-anchor="middle">15</text></svg>
+        </button>
+        <button type="button" class="icon" id="nextChapter" data-t-attr="aria-label:next_chapter,title:next_chapter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg>
+        </button>
+      </div>
+      <div class="extras">
+        <div class="speed" role="group" data-t-attr="aria-label:speed">
+          <button type="button" class="icon small" id="slower" data-t-attr="aria-label:slower,title:slower">−</button>
+          <span class="speed-value" id="speedValue" aria-live="polite">1.0×</span>
+          <button type="button" class="icon small" id="faster" data-t-attr="aria-label:faster,title:faster">+</button>
+        </div>
+        <button type="button" class="chip again" id="repeat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>
+          <span data-t="repeat_sentence">Repeat sentence</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="pop" id="pop" role="dialog" hidden>
+    <button type="button" class="x" id="popClose" data-t-attr="aria-label:close">×</button>
+    <div class="pop-word" id="popWord"></div>
+    <div class="pop-def" id="popDef"></div>
+    <div class="pop-acts">
+      <button type="button" id="hearWord" data-t="hear_word">Hear word</button>
+      <button type="button" id="hearSentence" data-t="hear_sentence">Hear sentence</button>
+      <button type="button" id="fromHere" data-t="read_from_here">Read from here</button>
+      <button type="button" id="saveWord" data-t="save_word">Save</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="wordsPanel" hidden>
+    <div class="card" role="dialog" aria-labelledby="wordsTitle">
+      <button type="button" class="x" id="wordsClose" data-t-attr="aria-label:close">×</button>
+      <h2 id="wordsTitle" data-t="my_words_title">My words</h2>
+      <p class="muted" data-t="my_words_about"></p>
+      <ul class="list" id="wordsList"></ul>
+    </div>
+  </div>
+
+  <div class="overlay" id="contentsPanel" hidden>
+    <div class="card" role="dialog" aria-labelledby="contentsTitle">
+      <button type="button" class="x" id="contentsClose" data-t-attr="aria-label:close">×</button>
+      <h2 id="contentsTitle" data-t="contents_title">Chapters</h2>
+      <ol class="list" id="contentsList"></ol>
+    </div>
+  </div>
+
+  <p class="toast" id="toast" role="status" hidden></p>
+  <audio id="audio" preload="auto"></audio>
+
+  <!-- edugame-config.js and edugame.js are made by "edugame build"; keep these two lines. -->
+  <script src="edugame-config.js"></script>
+  <script src="edugame.js"></script>
+  <script src="epub.js"></script>
+  <script src="reader.js"></script>
+</body>
+</html>
