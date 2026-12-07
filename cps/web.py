@@ -41,7 +41,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 from . import constants, logger, isoLanguages, services, limiter
 from . import db, ub, config, app
-from . import calibre_db, kobo_sync_status, readalong
+from . import calibre_db, kobo_sync_status, readalong, kolibri_login
 from .search import render_search_results, render_adv_search_results
 from .gdriveutils import getFileFromEbooksFolder, do_gdrive_download
 from .helper import check_valid_domain, check_email, check_username, \
@@ -1604,6 +1604,16 @@ def login_post():
                 flash(_(u"Please enter valid username to reset password"), category="error")
                 log.warning('Username missing for password reset IP-address: %s', ip_address)
         else:
+            if config.config_kolibri_login and (user is None or kolibri_login.is_kolibri_user(user)):
+                who, error = kolibri_login.check(username, form.get('password', ""))
+                kolibri_user = kolibri_login.local_user(who, user) if who else None
+                if kolibri_user:
+                    return handle_login_user(kolibri_user, remember_me,
+                                             _(u"You are now logged in as: '%(nickname)s'", nickname=kolibri_user.name),
+                                             "success")
+                if error:
+                    flash(_(u"Could not login: %(message)s", message=_("Kolibri can't be reached")), category="error")
+                    return render_login(username, ""), 401
             if user and check_password_hash(str(user.password), form['password']) and user.name != "Guest":
                 config.config_is_initial = False
                 log.debug(u"You are now logged in as: '{}'".format(user.name))

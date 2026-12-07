@@ -2083,6 +2083,10 @@ def _configuration_update_helper():
         
         _config_int(to_save, "config_updatechannel")
 
+        # Kolibri sign-in (cps/kolibri_login.py)
+        _config_checkbox(to_save, "config_kolibri_login")
+        _config_string(to_save, "config_kolibri_url")
+
         # Reverse proxy login configuration
         _config_checkbox(to_save, "config_allow_reverse_proxy_header_login")
         _config_checkbox(to_save, "config_reverse_proxy_use_shared_secret")
