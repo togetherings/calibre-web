@@ -2083,6 +2083,11 @@ def _configuration_update_helper():
         
         _config_int(to_save, "config_updatechannel")
 
+        # Kolibri sign-in (cps/kolibri_login.py)
+        _config_checkbox(to_save, "config_kolibri_login")
+        _config_string(to_save, "config_kolibri_url")
+        _config_string(to_save, "config_kolibri_link")
+
         # OpenID Connect sign-in (cps/oidc_login.py)
         _config_checkbox(to_save, "config_oidc_login")
         _config_string(to_save, "config_oidc_name")

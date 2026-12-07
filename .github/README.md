@@ -4,6 +4,56 @@ Calibre-Web is a web app that offers a clean and intuitive interface for browsin
 
 *This software is a friendly fork of [Calibre-Web](https://github.com/janeczku/calibre-web) designed to be run inside of an Internet-in-a-Box.*
 
+## This fork: togetherings/calibre-web
+
+This is a fork of [iiab/calibre-web](https://github.com/iiab/calibre-web), the Internet-in-a-Box version of
+Calibre-Web, by [togetherings](https://github.com/togetherings). It adds features for schools. Everything else is
+IIAB's Calibre-Web as it is.
+
+### What it adds
+
+- **Read-along books with [Talking Pages](https://github.com/togetherings/talking-pages).** A user who can edit
+  books and upload files adds a recording to a book as one more format (MP3, M4B, ...). They then choose **Make
+  read-along** on the book's edit page. A background task makes an EPUB 3 book with Media Overlays, in which each
+  word lights up as it's read, and it takes the place of the book's EPUB. The book's page then has a **Read along**
+  button that opens the Talking Pages reader.
+  - Each signed-in learner's place, speed, and saved words are kept in their account (through SCORM 1.2), so they
+    follow them to any device. Guests keep theirs in their browser.
+  - Code: `cps/readalong.py`, `cps/tasks/readalong.py`, the reader in `cps/static/talking-pages/`
+    (`scripts/update-talking-pages-reader.sh` updates it). `requirements.txt` installs the Talking Pages builder,
+    which runs as a separate program.
+- **Sign in with Kolibri accounts**, in two ways. Both are off until an admin turns them on in Admin > Edit Basic
+  Configuration > Feature Configuration.
+  - **Kolibri name and password** (`cps/kolibri_login.py`): the login form checks names and passwords with the
+    Kolibri server on the same box. It works with Kolibri as installed, with nothing added to it. Learners who never
+    had a password are sent to Kolibri to make one.
+  - **Sign in with Kolibri, through OpenID Connect** (`cps/oidc_login.py`): a button sends people to Kolibri's own
+    sign-in page, so passwordless and picture-password learners can sign in too. Signing out of Calibre-Web signs out
+    of Kolibri as well. It needs Kolibri's OpenID Connect provider plugin: see
+    [docs/sign-in-with-kolibri.md](../docs/sign-in-with-kolibri.md).
+  - Either way, the first sign-in makes a Calibre-Web account with the Kolibri username. Names that are already
+    Calibre-Web accounts (like Admin) keep their Calibre-Web passwords. Passwords stay in Kolibri. With the name and
+    password sign-in, coaches and admins can also upload and edit books; with the button, an admin gives teachers
+    those roles by hand.
+
+### Installing it on an IIAB
+
+Use this fork instead of IIAB's by adding these lines to `/etc/iiab/local_vars.yml`:
+
+```yaml
+calibreweb_repo_url: https://github.com/togetherings/calibre-web
+calibreweb_version: master
+```
+
+Then run `cd /opt/iiab/iiab && sudo ./runrole --reinstall calibre-web`. The reinstall needs internet once, to
+install the Talking Pages builder. Making read-along books afterwards works offline. Installing `espeak-ng`
+(`sudo apt install espeak-ng`) gives better pronunciation guesses for names.
+
+### How changes are made
+
+Changes reach `master` through pull requests to this repository. Nothing from this fork is sent to iiab/calibre-web
+or to the original Calibre-Web without the owner's permission.
+
 ![Main screen](https://github.com/janeczku/calibre-web/wiki/images/main_screen.png)
 
 ## Features
