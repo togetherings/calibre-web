@@ -18,8 +18,9 @@
 
 """Sign in with an OpenID Connect provider, such as Kolibri with its OpenID Connect provider plugin.
 
-Admin > Edit Basic Configuration > Feature Configuration turns it on. The login page then has a "Sign in with
-<provider>" button. It uses the authorization code flow:
+Admin > Edit Basic Configuration > Feature Configuration > "Sign in with Kolibri accounts" > "Kolibri's sign-in page"
+turns it on (the other choice there, name and password, is cps/kolibri_login.py: only one is ever on). The login page
+then has a "Sign in with Kolibri" button. The code works with any OpenID Connect provider. It uses the authorization code flow:
 
 1. /login/oidc sends the browser to the provider's sign-in page, with a random state and nonce kept in the session.
 2. The provider sends the browser back to /login/oidc/authorized with a code.
@@ -27,9 +28,10 @@ Admin > Edit Basic Configuration > Feature Configuration turns it on. The login 
    secret), checks the ID token's issuer, audience, expiry, and nonce, and reads the person's details from the
    userinfo endpoint with the access token.
 
-Two addresses, because on Internet-in-a-Box the provider is reached differently by the browser and by the server:
-- "Provider address on this server" (like http://127.0.0.1:8009/kolibri/): discovery, token, and userinfo.
-- "Provider address for browsers" (like /kolibri/): the sign-in and sign-out pages. Endpoints from discovery that
+Two addresses, shared with the name-and-password sign-in, because on Internet-in-a-Box Kolibri is reached differently
+by the browser and by the server:
+- "Kolibri address on this server" (like http://127.0.0.1:8009/kolibri/): discovery, token, and userinfo.
+- "Kolibri address for browsers" (like /kolibri/): the sign-in and sign-out pages. Endpoints from discovery that
   start with the server address are rewritten to start with this one.
 
 The ID token comes straight from the token endpoint over that server-to-server connection, so, as OpenID Connect
@@ -71,20 +73,38 @@ _discovery = {}
 
 
 def enabled():
-    return bool(config.config_oidc_login and config.config_oidc_server_url and config.config_oidc_client_id)
+    return bool(config.config_oidc_login and config.config_kolibri_url and config.config_oidc_client_id)
 
 
 def label():
-    return config.config_oidc_name or 'OpenID Connect'
+    return 'Kolibri'
 
 
 def _server_base():
-    return (config.config_oidc_server_url or '').rstrip('/') + '/'
+    return (config.config_kolibri_url or '').rstrip('/') + '/'
 
 
 def _browser_base():
-    base = (config.config_oidc_browser_url or '').strip() or _server_base()
+    base = (config.config_kolibri_link or '').strip() or _server_base()
     return base.rstrip('/') + '/'
+
+
+def check_setup():
+    """When an admin chooses Kolibri's sign-in page: can Calibre-Web reach Kolibri's OpenID Connect plugin, and is
+    there a client ID and secret? A message if not (the settings are then not saved), None if all is well."""
+    _discovery.clear()
+    if not config.config_oidc_client_id or not config.config_oidc_client_secret_e:
+        return _("Enter the client ID and secret Kolibri gave when Calibre-Web was added to it.")
+    try:
+        doc = discovery()
+        if not doc.get('authorization_endpoint') or not doc.get('token_endpoint'):
+            raise ValueError('not an OpenID Connect discovery document')
+    except (requests.RequestException, ValueError) as ex:
+        log.error('OpenID Connect sign-in: %s: %s', _server_base(), ex)
+        return _("Kolibri's OpenID Connect plugin can't be reached at %(url)s. Install it (see "
+                 "docs/sign-in-with-kolibri.md), check Kolibri's address, or choose name and password.",
+                 url=_server_base() + '.well-known/openid-configuration')
+    return None
 
 
 def discovery():

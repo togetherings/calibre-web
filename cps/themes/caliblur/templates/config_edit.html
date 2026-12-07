@@ -158,38 +158,26 @@
       <input type="text" class="form-control" id="config_googlebooks_api_key" name="config_googlebooks_api_key" value="{% if config.config_googlebooks_api_key != '' %}{{ config.config_googlebooks_api_key }}{% endif %}" autocomplete="off">
     </div>
     <div class="form-group">
-      <input type="checkbox" id="config_kolibri_login" name="config_kolibri_login" data-control="kolibri-login-settings" {% if config.config_kolibri_login %}checked{% endif %}>
-      <label for="config_kolibri_login">{{_('Allow Kolibri accounts to sign in')}}</label>
+      <label for="config_kolibri_signin">{{_('Sign in with Kolibri accounts')}}</label>
+      <select name="config_kolibri_signin" id="config_kolibri_signin" class="form-control" data-control="kolibri-signin" data-controlall="kolibri-signin-any">
+        <option value="0" {% if not config.config_oidc_login and not config.config_kolibri_login %}selected{% endif %}>{{_('Off')}}</option>
+        <option value="1" {% if config.config_oidc_login %}selected{% endif %}>{{_("Kolibri's sign-in page (recommended, needs Kolibri's OpenID Connect plugin)")}}</option>
+        <option value="2" {% if config.config_kolibri_login and not config.config_oidc_login %}selected{% endif %}>{{_("Name and password on this login page")}}</option>
+      </select>
     </div>
-    <div data-related="kolibri-login-settings">
+    <div data-related="kolibri-signin-any">
       <div class="form-group">
         <label for="config_kolibri_url">{{_('Kolibri address on this server')}}</label>
         <input type="text" class="form-control" id="config_kolibri_url" name="config_kolibri_url" value="{% if config.config_kolibri_url != None %}{{ config.config_kolibri_url }}{% endif %}" autocomplete="off">
-        <p class="text-muted small">{{_('Where Calibre-Web reaches Kolibri to check names and passwords, like http://127.0.0.1:8009/kolibri/')}}</p>
+        <p class="text-muted small">{{_('Where Calibre-Web reaches Kolibri, like http://127.0.0.1:8009/kolibri/')}}</p>
       </div>
       <div class="form-group">
-        <label for="config_kolibri_link">{{_('Kolibri address for learners')}}</label>
+        <label for="config_kolibri_link">{{_('Kolibri address for browsers')}}</label>
         <input type="text" class="form-control" id="config_kolibri_link" name="config_kolibri_link" value="{% if config.config_kolibri_link != None %}{{ config.config_kolibri_link }}{% endif %}" autocomplete="off">
-        <p class="text-muted small">{{_('Where learners open Kolibri in their browsers, like /kolibri/ or http://kolibri.school.lan/')}}</p>
-        <p class="text-muted small">{{_('Learners sign in with their Kolibri name and password, and coaches and admins can also upload and edit books. Names that are already Calibre-Web accounts keep signing in with Calibre-Web passwords.')}}</p>
-      <input type="checkbox" id="config_oidc_login" name="config_oidc_login" data-control="oidc-login-settings" {% if config.config_oidc_login %}checked{% endif %}>
-      <label for="config_oidc_login">{{_('Allow sign-in with OpenID Connect (like Kolibri)')}}</label>
+        <p class="text-muted small">{{_('Where people open Kolibri in their browsers, like /kolibri/ or http://kolibri.school.lan/')}}</p>
+      </div>
     </div>
-    <div data-related="oidc-login-settings">
-      <div class="form-group">
-        <label for="config_oidc_name">{{_('Provider name on the login button')}}</label>
-        <input type="text" class="form-control" id="config_oidc_name" name="config_oidc_name" value="{% if config.config_oidc_name != None %}{{ config.config_oidc_name }}{% endif %}" autocomplete="off">
-      </div>
-      <div class="form-group">
-        <label for="config_oidc_server_url">{{_('Provider address on this server')}}</label>
-        <input type="text" class="form-control" id="config_oidc_server_url" name="config_oidc_server_url" value="{% if config.config_oidc_server_url != None %}{{ config.config_oidc_server_url }}{% endif %}" autocomplete="off">
-        <p class="text-muted small">{{_('Where Calibre-Web reaches the provider, like http://127.0.0.1:8009/kolibri/')}}</p>
-      </div>
-      <div class="form-group">
-        <label for="config_oidc_browser_url">{{_('Provider address for browsers')}}</label>
-        <input type="text" class="form-control" id="config_oidc_browser_url" name="config_oidc_browser_url" value="{% if config.config_oidc_browser_url != None %}{{ config.config_oidc_browser_url }}{% endif %}" autocomplete="off">
-        <p class="text-muted small">{{_('Where people open the provider in their browsers, like /kolibri/ or http://kolibri.school.lan/')}}</p>
-      </div>
+    <div data-related="kolibri-signin-1">
       <div class="form-group">
         <label for="config_oidc_client_id">{{_('Client ID')}}</label>
         <input type="text" class="form-control" id="config_oidc_client_id" name="config_oidc_client_id" value="{% if config.config_oidc_client_id != None %}{{ config.config_oidc_client_id }}{% endif %}" autocomplete="off">
@@ -197,8 +185,11 @@
       <div class="form-group">
         <label for="config_oidc_client_secret_e">{{_('Client secret')}}</label>
         <input type="password" class="form-control" id="config_oidc_client_secret_e" name="config_oidc_client_secret_e" value="" autocomplete="off" placeholder="{{ _('Leave this field empty to keep the current password.') }}">
-        <p class="text-muted small">{{_('The provider gives the client ID and secret when Calibre-Web is added to it. Its sign-in return address is %(url)s', url=url_for('oidc.authorized', _external=True))}}</p>
+        <p class="text-muted small">{{_("People sign in on Kolibri's own page, with whatever their facility allows (no password, pictures, or a password), and signing out here signs out of Kolibri too. New accounts can read; an admin gives teachers more. Kolibri gives the client ID and secret when Calibre-Web is added to it, with this sign-in return address: %(url)s", url=url_for('oidc.authorized', _external=True))}}</p>
       </div>
+    </div>
+    <div data-related="kolibri-signin-2">
+      <p class="text-muted small">{{_('People type their Kolibri name and password here. Learners get no upload, edit, or delete; coaches and admins can also upload and edit books. Names that are already Calibre-Web accounts keep their Calibre-Web passwords.')}}</p>
     </div>
     <div class="form-group">
       <input type="checkbox" id="config_allow_reverse_proxy_header_login" name="config_allow_reverse_proxy_header_login" data-control="reverse-proxy-login-settings" {% if config.config_allow_reverse_proxy_header_login %}checked{% endif %}>

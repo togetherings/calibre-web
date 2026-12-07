@@ -18,8 +18,9 @@
 
 """Sign in with a Kolibri account.
 
-When it's turned on (Admin > Edit Basic Configuration > Feature Configuration), the login page also takes Kolibri
-usernames and passwords. Calibre-Web asks the Kolibri server on the same machine whether they're right, through
+When it's chosen (Admin > Edit Basic Configuration > Feature Configuration > "Sign in with Kolibri accounts" > "Name
+and password on this login page"), the login page also takes Kolibri usernames and passwords. The other choice there,
+Kolibri's own sign-in page (cps/oidc_login.py), is recommended; only one is ever on. Calibre-Web asks the Kolibri server on the same machine whether they're right, through
 Kolibri's own sign-in address, and the first time makes a Calibre-Web account with the same name:
 - learners get the roles new users get (Admin > Edit UI Configuration > Default Settings for New Users), but never
   upload, edit, or delete books;

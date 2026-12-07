@@ -164,9 +164,6 @@ class _Settings(_Base):
     config_kolibri_url = Column(String, default='http://127.0.0.1:8009/kolibri/')
     config_kolibri_link = Column(String, default='/kolibri/')
     config_oidc_login = Column(Boolean, default=False)
-    config_oidc_name = Column(String, default='Kolibri')
-    config_oidc_server_url = Column(String, default='http://127.0.0.1:8009/kolibri/')
-    config_oidc_browser_url = Column(String, default='/kolibri/')
     config_oidc_client_id = Column(String, default='calibre-web')
     config_oidc_client_secret_e = Column(String, default="")
 

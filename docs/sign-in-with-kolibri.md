@@ -66,15 +66,23 @@ security policy blocks, so the page stays blank.
 
 ## 3. Turn it on in Calibre-Web
 
-Admin > Edit Basic Configuration > Feature Configuration > **Allow sign-in with OpenID Connect (like Kolibri)**:
+Admin > Edit Basic Configuration > Feature Configuration > **Sign in with Kolibri accounts** > **Kolibri's sign-in
+page (recommended, needs Kolibri's OpenID Connect plugin)**:
 
 | Setting | On IIAB |
 |---|---|
-| Provider name on the login button | `Kolibri` |
-| Provider address on this server | `http://127.0.0.1:8009/kolibri/` |
-| Provider address for browsers | `/kolibri/` |
+| Kolibri address on this server | `http://127.0.0.1:8009/kolibri/` |
+| Kolibri address for browsers | `/kolibri/` |
 | Client ID | `calibre-web` |
 | Client secret | the one `oidccreateclient` printed |
+
+When you save, Calibre-Web checks that it can reach Kolibri's OpenID Connect plugin. If it can't, it says so and
+keeps the settings as they were.
+
+The other choice, **Name and password on this login page**, works with Kolibri as installed, without the plugin:
+people type their Kolibri name and password into Calibre-Web's login form. Only one of the two is ever on. Accounts
+made by either are the same accounts, so a box can start with name and password and move to Kolibri's sign-in page
+later.
 
 ## Accounts
 
@@ -83,4 +91,4 @@ Admin > Edit Basic Configuration > Feature Configuration > **Allow sign-in with 
   or changing a password. Kolibri doesn't say who is a learner, coach, or admin, so an admin gives teachers upload and
   edit by hand.
 - A Kolibri name that is already an ordinary Calibre-Web account (like `admin`) can't sign in this way.
-- Accounts made by the older Kolibri name-and-password sign-in, if any, are taken over by the same person.
+- Accounts made by the name-and-password choice are taken over by the same person, and the other way round.

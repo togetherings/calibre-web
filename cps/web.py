@@ -1605,7 +1605,8 @@ def login_post():
                 flash(_(u"Please enter valid username to reset password"), category="error")
                 log.warning('Username missing for password reset IP-address: %s', ip_address)
         else:
-            if config.config_kolibri_login and (user is None or kolibri_login.is_kolibri_user(user)):
+            if config.config_kolibri_login and not config.config_oidc_login \
+                    and (user is None or kolibri_login.is_kolibri_user(user)):
                 who, error = kolibri_login.check(username, form.get('password', ""))
                 kolibri_user = kolibri_login.local_user(who, user) if who else None
                 if kolibri_user:

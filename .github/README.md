@@ -22,19 +22,20 @@ IIAB's Calibre-Web as it is.
   - Code: `cps/readalong.py`, `cps/tasks/readalong.py`, the reader in `cps/static/talking-pages/`
     (`scripts/update-talking-pages-reader.sh` updates it). `requirements.txt` installs the Talking Pages builder,
     which runs as a separate program.
-- **Sign in with Kolibri accounts**, in two ways. Both are off until an admin turns them on in Admin > Edit Basic
-  Configuration > Feature Configuration.
-  - **Kolibri name and password** (`cps/kolibri_login.py`): the login form checks names and passwords with the
-    Kolibri server on the same box. It works with Kolibri as installed, with nothing added to it. Learners who never
-    had a password are sent to Kolibri to make one.
-  - **Sign in with Kolibri, through OpenID Connect** (`cps/oidc_login.py`): a button sends people to Kolibri's own
-    sign-in page, so passwordless and picture-password learners can sign in too. Signing out of Calibre-Web signs out
-    of Kolibri as well. It needs Kolibri's OpenID Connect provider plugin: see
+- **Sign in with Kolibri accounts.** Admin > Edit Basic Configuration > Feature Configuration > **Sign in with
+  Kolibri accounts** has three choices: off, or one of these two (never both):
+  - **Kolibri's sign-in page (recommended)** (`cps/oidc_login.py`, through OpenID Connect): a "Sign in with Kolibri"
+    button sends people to Kolibri's own sign-in page, so learners without passwords or with picture passwords can
+    sign in too, and their passwords never reach Calibre-Web. Signing out of Calibre-Web signs out of Kolibri as
+    well. It needs Kolibri's OpenID Connect provider plugin: see
     [docs/sign-in-with-kolibri.md](../docs/sign-in-with-kolibri.md).
-  - Either way, the first sign-in makes a Calibre-Web account with the Kolibri username. Names that are already
-    Calibre-Web accounts (like Admin) keep their Calibre-Web passwords. Passwords stay in Kolibri. With the name and
-    password sign-in, coaches and admins can also upload and edit books; with the button, an admin gives teachers
-    those roles by hand.
+  - **Name and password on this login page** (`cps/kolibri_login.py`): the login form checks names and passwords
+    with the Kolibri server on the same box. It works with Kolibri as installed, with nothing added to it. Learners
+    who never had a password are sent to Kolibri to make one.
+  - Either way, the first sign-in makes a Calibre-Web account with the Kolibri username, and the two choices share
+    accounts, so a box can switch from one to the other. Names that are already Calibre-Web accounts (like Admin) keep
+    their Calibre-Web passwords. With name and password, coaches and admins can also upload and edit books; with
+    Kolibri's sign-in page, an admin gives teachers those roles by hand.
 
 ### Installing it on an IIAB
 

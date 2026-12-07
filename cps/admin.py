@@ -45,6 +45,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.exc import IntegrityError, OperationalError, InvalidRequestError, ArgumentError
 from sqlalchemy.sql.expression import func, or_, text
 
+from . import oidc_login
 from . import constants, logger, helper, services, cli_param, themes
 from . import db, calibre_db, ub, web_server, config, updater_thread, gdriveutils, \
     kobo_sync_status, schedule
@@ -2083,19 +2084,21 @@ def _configuration_update_helper():
         
         _config_int(to_save, "config_updatechannel")
 
-        # Kolibri sign-in (cps/kolibri_login.py)
-        _config_checkbox(to_save, "config_kolibri_login")
+        # Sign in with Kolibri accounts: one of Kolibri's sign-in page (OpenID Connect, cps/oidc_login.py) or name and
+        # password on this login page (cps/kolibri_login.py), never both.
         _config_string(to_save, "config_kolibri_url")
         _config_string(to_save, "config_kolibri_link")
-
-        # OpenID Connect sign-in (cps/oidc_login.py)
-        _config_checkbox(to_save, "config_oidc_login")
-        _config_string(to_save, "config_oidc_name")
-        _config_string(to_save, "config_oidc_server_url")
-        _config_string(to_save, "config_oidc_browser_url")
         _config_string(to_save, "config_oidc_client_id")
         if to_save.get("config_oidc_client_secret_e", ""):
             _config_string(to_save, "config_oidc_client_secret_e")
+        if "config_kolibri_signin" in to_save:
+            signin = to_save.get("config_kolibri_signin")
+            config.config_oidc_login = signin == "1"
+            config.config_kolibri_login = signin == "2"
+        if config.config_oidc_login:
+            error = oidc_login.check_setup()
+            if error:
+                return _configuration_result(error)
 
         # Reverse proxy login configuration
         _config_checkbox(to_save, "config_allow_reverse_proxy_header_login")
