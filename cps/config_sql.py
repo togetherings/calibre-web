@@ -160,6 +160,9 @@ class _Settings(_Base):
     config_reverse_proxy_login_header_secret_e = Column(String, default="")
     config_reverse_proxy_trusted_ips = Column(String, default='127.0.0.1,::1')
     config_allow_reverse_proxy_header_login = Column(Boolean, default=False)
+    config_kolibri_login = Column(Boolean, default=False)
+    config_kolibri_url = Column(String, default='http://127.0.0.1:8009/kolibri/')
+    config_kolibri_link = Column(String, default='/kolibri/')
 
     schedule_start_time = Column(Integer, default=4)
     schedule_duration = Column(Integer, default=10)
