@@ -27,6 +27,9 @@ Kolibri's own sign-in address, and the first time makes a Calibre-Web account wi
 Calibre-Web admins can change these roles afterwards, as for any account. Nobody becomes a Calibre-Web admin.
 Passwords stay in Kolibri: Calibre-Web never stores them, and these accounts can't change a password here.
 
+Passwords are only ever set in Kolibri. A learner who has never had one, in a facility that now requires them, is
+sent to Kolibri's sign-in page, where Kolibri asks them to make one.
+
 Only names that aren't Calibre-Web accounts already (or that came from Kolibri) sign in this way, so a Kolibri user
 can never sign in as an existing Calibre-Web account like Admin. Learners without passwords sign in with their name
 only, if their Kolibri facility allows it.
@@ -49,9 +52,14 @@ def is_kolibri_user(user):
     return bool(user) and str(user.password or '').startswith(MARK)
 
 
+PASSWORD_NOT_SET = 'password_not_set'
+UNREACHABLE = 'unreachable'
+
+
 def check(username, password):
-    """Ask Kolibri. Gives (who, None) when it signs them in, (None, None) when it says no, and (None, error) when
-    Kolibri can't be reached."""
+    """Ask Kolibri. Gives (who, None) when it signs them in, and (None, why) when it doesn't: why is None for a
+    wrong name or password, PASSWORD_NOT_SET for a learner who has never had a password (made while their facility
+    let learners sign in without one, which it no longer does), or UNREACHABLE."""
     base = (config.config_kolibri_url or '').rstrip('/') + '/'
     try:
         with requests.Session() as s:
@@ -60,7 +68,7 @@ def check(username, password):
             r = s.post(base + 'api/auth/session/', json={'username': username, 'password': password},
                        headers={'X-CSRFToken': token, 'Referer': base}, timeout=10)
             if r.status_code != 200:
-                return None, None
+                return None, PASSWORD_NOT_SET if 'PASSWORD_NOT_SPECIFIED' in r.text else None
             who = r.json()
             try:
                 s.delete(base + 'api/auth/session/current/', headers={'X-CSRFToken': s.cookies.get(
@@ -69,10 +77,15 @@ def check(username, password):
                 pass
     except (requests.RequestException, ValueError) as ex:
         log.error('Kolibri sign-in: %s can\'t be reached: %s', base, ex)
-        return None, str(ex)
+        return None, UNREACHABLE
     if not who.get('user_id') or not who.get('username'):
         return None, None
     return who, None
+
+
+def link():
+    """Kolibri's address for people's browsers."""
+    return config.config_kolibri_link or '/kolibri/'
 
 
 def local_user(who, user):

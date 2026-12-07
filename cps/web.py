@@ -25,6 +25,7 @@ import chardet  # dependency of requests
 from importlib.metadata import metadata
 from types import SimpleNamespace
 
+from markupsafe import Markup
 from flask import Blueprint, jsonify, request, redirect, send_from_directory, make_response, flash, abort, url_for
 from flask import session as flask_session
 from flask_babel import gettext as _
@@ -1611,7 +1612,12 @@ def login_post():
                     return handle_login_user(kolibri_user, remember_me,
                                              _(u"You are now logged in as: '%(nickname)s'", nickname=kolibri_user.name),
                                              "success")
-                if error:
+                if error == kolibri_login.PASSWORD_NOT_SET:
+                    flash(Markup(_(u"You need a password now. Make one by signing in to %(kolibri)s first, then sign "
+                                   u"in here with it.", kolibri=Markup('<a href="%s">%s</a>') % (
+                                       kolibri_login.link(), _("Kolibri")))), category="error")
+                    return render_login(username, ""), 401
+                if error == kolibri_login.UNREACHABLE:
                     flash(_(u"Could not login: %(message)s", message=_("Kolibri can't be reached")), category="error")
                     return render_login(username, ""), 401
             if user and check_password_hash(str(user.password), form['password']) and user.name != "Guest":
