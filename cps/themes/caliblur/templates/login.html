@@ -24,6 +24,9 @@
       </label>
     </div>
     <button type="submit" name="submit" class="btn btn-outline-secondary">{{_('Login')}}</button>
+    {% if config.config_oidc_login %}
+    <a class="btn btn-outline-secondary" id="oidc_login" href="{{ url_for('oidc.login', next=next_url) }}">{{_('Sign in with %(provider)s', provider=config.config_oidc_name or 'OpenID Connect')}}</a>
+    {% endif %}
     {% if config.config_login_type == 0 and mail%}
     <button type="submit" name="forgot" value="forgot" class="btn btn-outline-secondary">{{_('Forgot Password?')}}</button>
     {% endif %}

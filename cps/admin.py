@@ -2083,6 +2083,15 @@ def _configuration_update_helper():
         
         _config_int(to_save, "config_updatechannel")
 
+        # OpenID Connect sign-in (cps/oidc_login.py)
+        _config_checkbox(to_save, "config_oidc_login")
+        _config_string(to_save, "config_oidc_name")
+        _config_string(to_save, "config_oidc_server_url")
+        _config_string(to_save, "config_oidc_browser_url")
+        _config_string(to_save, "config_oidc_client_id")
+        if to_save.get("config_oidc_client_secret_e", ""):
+            _config_string(to_save, "config_oidc_client_secret_e")
+
         # Reverse proxy login configuration
         _config_checkbox(to_save, "config_allow_reverse_proxy_header_login")
         _config_checkbox(to_save, "config_reverse_proxy_use_shared_secret")

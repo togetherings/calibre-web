@@ -160,6 +160,12 @@ class _Settings(_Base):
     config_reverse_proxy_login_header_secret_e = Column(String, default="")
     config_reverse_proxy_trusted_ips = Column(String, default='127.0.0.1,::1')
     config_allow_reverse_proxy_header_login = Column(Boolean, default=False)
+    config_oidc_login = Column(Boolean, default=False)
+    config_oidc_name = Column(String, default='Kolibri')
+    config_oidc_server_url = Column(String, default='http://127.0.0.1:8009/kolibri/')
+    config_oidc_browser_url = Column(String, default='/kolibri/')
+    config_oidc_client_id = Column(String, default='calibre-web')
+    config_oidc_client_secret_e = Column(String, default="")
 
     schedule_start_time = Column(Integer, default=4)
     schedule_duration = Column(Integer, default=10)

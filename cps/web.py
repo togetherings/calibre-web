@@ -41,7 +41,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 from . import constants, logger, isoLanguages, services, limiter
 from . import db, ub, config, app
-from . import calibre_db, kobo_sync_status, readalong
+from . import calibre_db, kobo_sync_status, readalong, oidc_login
 from .search import render_search_results, render_adv_search_results
 from .gdriveutils import getFileFromEbooksFolder, do_gdrive_download
 from .helper import check_valid_domain, check_email, check_username, \
@@ -1620,12 +1620,16 @@ def login_post():
 @web.route('/logout')
 @user_login_required
 def logout():
+    provider_logout = oidc_login.logout_redirect() if current_user is not None and current_user.is_authenticated \
+        else None
     if current_user is not None and current_user.is_authenticated:
         ub.delete_user_session(current_user.id, flask_session.get('_id', ""))
         logout_user()
         if feature_support['oauth'] and (config.config_login_type == 2 or config.config_login_type == 3):
             logout_oauth_user()
     log.debug("User logged out")
+    if provider_logout:
+        return redirect(provider_logout)     # sign out of the provider too (cps/oidc_login.py)
     if config.config_anonbrowse:
         location = get_redirect_location(request.args.get('next', None), "web.login")
     else:

@@ -41,6 +41,7 @@ def main():
     from .search_metadata import meta
     from .shelf import shelf
     from .tasks_status import tasks
+    from .oidc_login import oidc
     from .readalong import readalong
     from .error_handler import init_errorhandler
     from .remotelogin import remotelogin
@@ -77,6 +78,7 @@ def main():
     app.register_blueprint(meta)
     app.register_blueprint(gdrive)
     app.register_blueprint(editbook)
+    app.register_blueprint(oidc)
     app.register_blueprint(readalong)
     if kobo_available:
         limiter.limit("3/minute", key_func=get_remote_address)(kobo)
