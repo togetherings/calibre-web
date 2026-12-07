@@ -52,7 +52,16 @@ log = logger.create()
 readalong = Blueprint('readalong', __name__)
 
 # The recording to use when a book has several: an m4b keeps its chapters, which help find each chapter's text.
-AUDIO_ORDER = ['m4b', 'm4a', 'mp3', 'opus', 'ogg', 'flac', 'wav']
+# Videos work too: the builder takes only their sound.
+AUDIO_ORDER = ['m4b', 'm4a', 'mp3', 'opus', 'ogg', 'flac', 'wav', 'mp4', 'webm', 'mkv']
+# The book's text when it has no EPUB: formats Calibre's converter reads, the most reliable first (PDF is page
+# layout, not flowing text, so it's last). Converting needs Calibre (Admin > Edit Basic Configuration >
+# External binaries); without it, only books with an EPUB can be made read-along books.
+CONVERT_ORDER = ['docx', 'odt', 'fb2', 'rtf', 'htmlz', 'html', 'txt', 'azw3', 'mobi', 'azw', 'kepub', 'prc', 'lit',
+                 'pdf']
+# Where the book's text is kept without audio: Calibre's own name for the untouched copy it keeps when it changes a
+# book. The book page shows it as "EPUB (without audio)", and it downloads as an .epub.
+ORIGINAL = 'ORIGINAL_EPUB'
 CONTAINER_NS = {'c': 'urn:oasis:names:tc:opendocument:xmlns:container'}
 TYPES = {'.xhtml': 'application/xhtml+xml', '.html': 'application/xhtml+xml', '.htm': 'application/xhtml+xml',
          '.opf': 'application/oebps-package+xml', '.ncx': 'application/x-dtbncx+xml',
@@ -81,8 +90,47 @@ def epub_file(book):
 
 
 def audio_formats(book):
-    found = [data.format.lower() for data in book.data if data.format.lower() in constants.EXTENSIONS_AUDIO]
+    found = [data.format.lower() for data in book.data
+             if data.format.lower() in constants.EXTENSIONS_AUDIO | constants.EXTENSIONS_VIDEO]
     return sorted(found, key=lambda f: AUDIO_ORDER.index(f) if f in AUDIO_ORDER else len(AUDIO_ORDER))
+
+
+def converter():
+    """Calibre's ebook-convert, as Calibre-Web found it (its own Convert feature uses the same), or None."""
+    path = config.config_converterpath
+    return path if path and os.path.isfile(path) and os.access(path, os.X_OK) else None
+
+
+def text_source(book):
+    """Where the read-along book's text comes from:
+    ('epub', 'EPUB'): its EPUB, without audio (a new upload wins over the copy kept before; it is kept as
+        ORIGINAL_EPUB);
+    ('original', 'ORIGINAL_EPUB'): the book's text without audio, kept when it was first made a read-along book;
+    ('readalong', 'EPUB'): its EPUB is a read-along book already, made before originals were kept (the builder takes
+        the old narration out first);
+    ('convert', 'DOCX' ...): no EPUB, but a format Calibre's converter reads (the converted EPUB is kept as
+        ORIGINAL_EPUB);
+    None: nothing to make one from (or only formats that need Calibre, which isn't installed)."""
+    formats = {data.format.upper() for data in book.data}
+    path = epub_file(book)
+    if path and not has_overlays(path):
+        return ('epub', 'EPUB')
+    if ORIGINAL in formats:
+        return ('original', ORIGINAL)
+    if path:
+        return ('readalong', 'EPUB')
+    if converter():
+        for fmt in CONVERT_ORDER:
+            if fmt.upper() in formats:
+                return ('convert', fmt.upper())
+    return None
+
+
+def needs_calibre(book):
+    """No EPUB, Calibre isn't installed, but it has a format Calibre could convert."""
+    formats = {data.format.upper() for data in book.data}
+    return 'EPUB' not in formats and ORIGINAL not in formats and not converter() and \
+        any(fmt.upper() in formats for fmt in CONVERT_ORDER)
 
 
 _overlays = {}
@@ -112,14 +160,19 @@ def has_overlays(path):
 def info(book):
     """What the book's pages need: can this user read it along, or make it a read-along book?"""
     if config.config_use_google_drive:
-        return {'can_read': False, 'can_make': False, 'audio_formats': [], 'is_readalong': False}
+        return {'can_read': False, 'can_make': False, 'needs_calibre': False, 'text_format': None, 'audio_formats': [],
+                'is_readalong': False}
     path = epub_file(book)
     is_readalong = bool(path) and has_overlays(path)
     audio = audio_formats(book)
+    source = text_source(book)
+    may = bool(audio) and can_make() and builder_command() is not None
     return {
         'is_readalong': is_readalong,
         'can_read': is_readalong and current_user.role_viewer(),
-        'can_make': bool(path) and bool(audio) and can_make() and builder_command() is not None,
+        'can_make': may and source is not None,
+        'needs_calibre': may and source is None and needs_calibre(book),
+        'text_format': ('EPUB' if source and source[1] == ORIGINAL else source[1]) if source else None,
         'audio_formats': audio,
     }
 
@@ -290,8 +343,9 @@ def make(book_id):
     if config.config_use_google_drive:
         flash(_("Read-along books can't be made for books on Google Drive."), category="error")
         return back
-    if not epub_file(book):
-        flash(_("A read-along book needs the book as an EPUB first."), category="error")
+    if not text_source(book):
+        flash(_("A read-along book needs the book as an EPUB, or as another e-book format with Calibre installed to "
+                "convert it."), category="error")
         return back
     if audio not in audio_formats(book):
         flash(_("Choose a recording of this book."), category="error")

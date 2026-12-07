@@ -1140,9 +1140,11 @@ def get_download_link(book_id, book_format, client):
                 native_name = get_valid_filename(original_name, replace_whitespace=False, force_unidecode=False)
                 quoted_file_name = quote(native_name)
             headers = Headers()
-            headers["Content-Type"] = mimetypes.types_map.get('.' + book_format, "application/octet-stream")
+            # ORIGINAL_EPUB (the book without audio, kept when it was made a read-along book) is an EPUB.
+            extension = 'epub' if book_format.lower() == 'original_epub' else book_format
+            headers["Content-Type"] = mimetypes.types_map.get('.' + extension, "application/octet-stream")
             headers["Content-Disposition"] = ('attachment; filename="{}.{}"; filename*=UTF-8\'\'{}.{}').format(
-                file_name, book_format, quoted_file_name, book_format)
+                file_name, extension, quoted_file_name, extension)
             return do_download_file(book, book_format, client, data1, headers)
     else:
         log.error("Book id {} not found for downloading".format(book_id))
