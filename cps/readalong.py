@@ -26,6 +26,7 @@ background) makes the read-along book, and it takes the place of the book's EPUB
 straight from its EPUB.
 """
 
+import json
 import mimetypes
 import os
 import posixpath
@@ -36,9 +37,12 @@ from urllib.parse import quote
 
 from flask import Blueprint, Response, abort, flash, redirect, request, url_for
 from flask_babel import gettext as _
+from flask_wtf.csrf import generate_csrf
 from lxml import etree
+from markupsafe import escape
+from sqlalchemy import and_
 
-from . import calibre_db, config, constants, logger
+from . import calibre_db, config, constants, logger, ub
 from .cw_login import current_user
 from .services.worker import WorkerThread
 from .usermanagement import login_required_if_no_ano, user_login_required
@@ -136,7 +140,109 @@ def read(book_id):
         flash(_("This book has no read-along yet."), category="error")
         return redirect(url_for('web.show_book', book_id=book_id) if book else url_for('web.index'))
     folder = url_for('readalong.book_file', book_id=book_id, path='')
-    return redirect(url_for('static', filename='talking-pages/index.html') + '?book=' + quote(folder, safe='/'))
+    reader = url_for('static', filename='talking-pages/index.html') + '?book=' + quote(folder, safe='/')
+    if current_user.is_anonymous:
+        return redirect(reader)                  # guests share one account: their place stays in their browser
+    return Response(PAGE.format(
+        lang=escape(current_user.locale or 'en'), title=escape(book.title), reader=escape(reader),
+        cmi=json.dumps(load_progress(book_id)).replace('</', '<\\/'),
+        name=json.dumps(current_user.name).replace('</', '<\\/'),
+        language=json.dumps(current_user.locale or '').replace('</', '<\\/'),
+        save=json.dumps(url_for('readalong.progress', book_id=book_id)), csrf=json.dumps(generate_csrf()),
+        keys=json.dumps(SCORM_KEYS)),
+        mimetype='text/html')
+
+
+# ---------------------------------------------------------------- each user's place, speed and words
+# The reader saves through SCORM 1.2, the standard learning systems (Kolibri, Moodle) use: it looks for a SCORM
+# "API" object in the page around it. This page gives it one, kept in Calibre-Web's bookmark table for this user
+# and book (format "READALONG"), so a learner's place follows their account to any device.
+SCORM_KEYS = {'cmi.suspend_data': 4096, 'cmi.core.lesson_status': 32, 'cmi.core.exit': 32,
+              'cmi.core.score.raw': 16, 'cmi.core.score.min': 16, 'cmi.core.score.max': 16}
+PROGRESS = 'READALONG'
+
+PAGE = """<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>html, body {{ margin: 0; height: 100%; overflow: hidden; }} iframe {{ border: 0; width: 100%; height: 100%; display: block; }}</style>
+<script>
+(function () {{
+  // A SCORM 1.2 API for the Talking Pages reader in the frame below.
+  var cmi = {cmi}, saveUrl = {save}, csrf = {csrf}, sent = JSON.stringify(cmi), error = "0";
+  var fixed = {{ "cmi.core.student_name": {name}, "cmi.core.student_id": "", "cmi.student_preference.language": {language} }};
+  var keys = {keys};
+  function send(keepalive) {{
+    var body = JSON.stringify(cmi);
+    if (body === sent) return;
+    sent = body;
+    try {{
+      fetch(saveUrl, {{ method: "POST", credentials: "same-origin", keepalive: !!keepalive, body: body,
+        headers: {{ "Content-Type": "application/json", "X-CSRFToken": csrf }} }});
+    }} catch (e) {{ /* the next save tries again */ }}
+  }}
+  window.API = {{
+    LMSInitialize: function () {{ return "true"; }},
+    LMSFinish: function () {{ send(true); return "true"; }},
+    LMSGetValue: function (name) {{
+      error = "0";
+      if (name in fixed) return fixed[name];
+      return name in cmi ? cmi[name] : "";
+    }},
+    LMSSetValue: function (name, value) {{
+      value = String(value);
+      if (!(name in keys) || value.length > keys[name]) {{ error = "405"; return "false"; }}
+      cmi[name] = value;
+      error = "0";
+      return "true";
+    }},
+    LMSCommit: function () {{ send(false); return "true"; }},
+    LMSGetLastError: function () {{ return error; }},
+    LMSGetErrorString: function (code) {{ return code === "405" ? "Incorrect data type" : code === "0" ? "No error" : "General error"; }},
+    LMSGetDiagnostic: function () {{ return ""; }}
+  }};
+  window.addEventListener("pagehide", function () {{ send(true); }});
+}})();
+</script>
+</head>
+<body><iframe src="{reader}" title="{title}" allow="autoplay"></iframe></body>
+</html>
+"""
+
+
+def load_progress(book_id):
+    row = ub.session.query(ub.Bookmark).filter(and_(ub.Bookmark.user_id == int(current_user.id),
+                                                    ub.Bookmark.book_id == book_id,
+                                                    ub.Bookmark.format == PROGRESS)).first()
+    try:
+        values = json.loads(row.bookmark_key) if row else {}
+    except ValueError:
+        values = {}
+    return {k: str(v) for k, v in values.items() if k in SCORM_KEYS} if isinstance(values, dict) else {}
+
+
+@readalong.route('/readalong/<int:book_id>/progress', methods=['POST'])
+@user_login_required
+def progress(book_id):
+    if current_user.is_anonymous or not current_user.role_viewer():
+        abort(403)
+    if not calibre_db.get_filtered_book(book_id):
+        abort(404)
+    values = request.get_json(silent=True)
+    if not isinstance(values, dict) or any(k not in SCORM_KEYS or not isinstance(v, str) or len(v) > SCORM_KEYS[k]
+                                           for k, v in values.items()):
+        abort(400)
+    row = ub.session.query(ub.Bookmark).filter(and_(ub.Bookmark.user_id == int(current_user.id),
+                                                    ub.Bookmark.book_id == book_id,
+                                                    ub.Bookmark.format == PROGRESS)).first()
+    if row is None:
+        row = ub.Bookmark(user_id=current_user.id, book_id=book_id, format=PROGRESS)
+        ub.session.add(row)
+    row.bookmark_key = json.dumps(values)
+    ub.session_commit()
+    return '', 204
 
 
 @readalong.route('/readalong/<int:book_id>/book/', defaults={'path': ''})
