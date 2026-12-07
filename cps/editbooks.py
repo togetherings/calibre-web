@@ -40,7 +40,7 @@ from sqlalchemy.sql.expression import func
 
 from . import constants, logger, isoLanguages, gdriveutils, uploader, helper, kobo_sync_status, shelf
 from .clean_html import clean_string
-from . import config, ub, db, calibre_db
+from . import config, ub, db, calibre_db, readalong
 from .services.worker import WorkerThread
 from .tasks.upload import TaskUpload
 from .tasks.metadata_extract import TaskMetadataExtract
@@ -1422,7 +1422,8 @@ def render_edit_book(book_id):
                                  title=_("edit metadata"), page="editbook",
                                  conversion_formats=allowed_conversion_formats,
                                  config=config,
-                                 source_formats=valid_source_formats)
+                                 source_formats=valid_source_formats,
+                                 readalong=readalong.info(book))
 
 
 def edit_book_ratings(to_save, book):
