@@ -13,10 +13,18 @@ IIAB's Calibre-Web as it is.
 ### What it adds
 
 - **Read-along books with [Talking Pages](https://github.com/togetherings/talking-pages).** A user who can edit
-  books and upload files adds a recording to a book as one more format (MP3, M4B, ...). They then choose **Make
-  read-along** on the book's edit page. A background task makes an EPUB 3 book with Media Overlays, in which each
-  word lights up as it's read, and it takes the place of the book's EPUB. The book's page then has a **Read along**
-  button that opens the Talking Pages reader.
+  books and upload files adds a recording to a book as one more format (MP3, M4B, ...; a video such as MP4 works
+  too, and only its sound is used). They then choose **Make read-along** on the book's edit page. A background task
+  makes an EPUB 3 book with Media Overlays, in which each word lights up as it's read, and it takes the place of the
+  book's EPUB. The book's page then has a **Read along** button that opens the Talking Pages reader.
+  - The book keeps its EPUB without audio as one more format (`ORIGINAL_EPUB`, Calibre's own name for an untouched
+    copy), shown as **EPUB (without audio)** and downloaded as an `.epub`. It's much smaller, for readers who
+    don't want the recording, and making the read-along book again starts from it. Uploading a new EPUB later
+    replaces it.
+  - A book with no EPUB (Word, OpenDocument, FB2, RTF, HTML, text, Kindle formats, or PDF) is converted to an EPUB
+    first, but only when Calibre is installed (Admin > Edit Basic Configuration > External binaries: the same
+    converter Calibre-Web's own Convert uses). Without Calibre, the edit page says so. The converted EPUB is kept
+    without audio too.
   - Each signed-in learner's place, speed, and saved words are kept in their account (through SCORM 1.2), so they
     follow them to any device. Guests keep theirs in their browser.
   - Code: `cps/readalong.py`, `cps/tasks/readalong.py`, the reader in `cps/static/talking-pages/`

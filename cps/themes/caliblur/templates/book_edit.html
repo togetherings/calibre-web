@@ -48,6 +48,11 @@
       </form>
   </div>
 {% endif %}
+{% if readalong and readalong.needs_calibre %}
+  <div class="text-center more-stuff"><h4>{{_('Read-along book:')}}</h4>
+      <p class="text-muted small">{{_('This book has no EPUB. To make it a read-along book, install Calibre so its other format can be converted (Admin > Edit Basic Configuration > External binaries), or upload an EPUB.')}}</p>
+  </div>
+{% endif %}
 {% if readalong and readalong.can_make %}
   <div class="text-center more-stuff"><h4>{{_('Read-along book:')}}</h4>
       <form class="padded-bottom" action="{{ url_for('readalong.make', book_id=book.id) }}" method="post" id="book_readalong_frm">
@@ -60,7 +65,7 @@
                     <option value="{{format}}">{{format|upper}}</option>
                     {% endfor %}
                   </select>
-                  <p class="text-muted small">{% if readalong.is_readalong %}{{_('The EPUB is a read-along book already: this makes it again from the recording.')}}{% else %}{{_('Each word lights up as it is read. The read-along book replaces the EPUB.')}}{% endif %}</p>
+                  <p class="text-muted small">{% if readalong.is_readalong %}{{_('The EPUB is a read-along book already: this makes it again from the recording.')}}{% elif readalong.text_format == 'EPUB' %}{{_('Each word lights up as it is read. The read-along book replaces the EPUB, and the book keeps an EPUB without audio.')}}{% else %}{{_('Each word lights up as it is read. Calibre converts the %(format)s to an EPUB first, and the book keeps that EPUB without audio too.', format=readalong.text_format)}}{% endif %}</p>
               </div>
           </div>
           <button type="submit" class="btn btn-primary w-100" id="btn-book-readalong" name="btn-book-readalong"><span class="bi bi-soundwave"></span> {{_('Make read-along')}}</button>
